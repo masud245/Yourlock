@@ -1,0 +1,40 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ফাইল পরীক্ষা – Your Lock</title><meta name="theme-color" content="#0a1b33"><meta name="robots" content="noindex"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%230a1b33%27/%3E%3Ctext x=%2750%27 y=%2770%27 font-size=%2770%27 text-anchor=%27middle%27%3E%F0%9F%94%92%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:'Hind Siliguri',system-ui,sans-serif;background:#f3f6fb;color:#152638;line-height:1.7}
+header{background:#0a1b33;color:#fff;padding:14px 16px;font-weight:700;font-size:1.15rem}
+main{max-width:560px;margin:auto;padding:16px}h1{font-size:1.3rem}p.s{color:#51657a;margin:4px 0 14px}
+.row{background:#fff;border-radius:14px;padding:14px;margin-top:12px;box-shadow:0 6px 18px #10305a18}
+.row b{display:block;word-break:break-all}.row small{display:block;color:#51657a;word-break:break-all}
+.ok{color:#0a7a5c;font-weight:700}.bad{color:#c0392b;font-weight:700}.wait{color:#8a6d00}
+button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:99px;background:linear-gradient(135deg,#3ff0bd,#12b893);color:#062a22;font-weight:700;font-size:1.05rem;font-family:inherit;cursor:pointer}
+</style></head><body><header>Your Lock · ফাইল পরীক্ষা</header>
+<main><h1>APK ফাইল ঠিক আছে কিনা দেখুন</h1><p class="s">প্রতিটি ফাইল ওয়েবসাইটে পাওয়া যাচ্ছে কিনা, সঠিক ধরনের কিনা এবং পুরোটা আছে কিনা এই পেজ যাচাই করে।</p>
+<div id="list"></div><button id="go">আবার পরীক্ষা করুন</button></main>
+<script>
+var FILES=[
+{n:'Your Lock',u:'/Your-Lock-universal.apk',size:24354631},
+{n:'FOCUSX',u:'/3d-bar/FOCUSX-debug.apk'},
+{n:'TimewatchX',u:'/3d-bar/TimewatchX-debug.apk'},
+{n:'RESTART',u:'/3d-bar/RESTART-debug.apk',size:23188688},
+{n:'version.json',u:'/version.json',json:true}];
+function mb(b){return (b/1e6).toFixed(1)+' MB'}
+function row(f){var d=document.createElement('div');d.className='row';d.innerHTML='<b>'+f.n+'</b><small>'+f.u+'</small><div class="r wait">পরীক্ষা হচ্ছে...</div>';list.appendChild(d);return d.querySelector('.r')}
+function setR(el,ok,msg){el.className='r '+(ok?'ok':'bad');el.textContent=(ok?'✅ ':'❌ ')+msg}
+function test(f,el){
+fetch(f.u+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){
+var ct=r.headers.get('content-type')||'',len=+r.headers.get('content-length')||0;
+if(r.status===404)return setR(el,false,'ফাইল পাওয়া যায়নি (404)। নাম বা ফোল্ডার ভুল, অথবা ফাইল আপলোড হয়নি।');
+if(r.status===402||r.status===429||r.status>=500)return setR(el,false,'হোস্টিং সাড়া দিচ্ছে না ('+r.status+')। Vercel-এর Usage বা লিমিট দেখুন।');
+if(!r.ok)return setR(el,false,'সমস্যা: স্ট্যাটাস '+r.status);
+if(f.json)return setR(el,true,'পাওয়া গেছে');
+if(ct.indexOf('text/html')>-1)return setR(el,false,'ফাইলের জায়গায় ওয়েবপেজ আসছে। ফাইলটি সঠিক জায়গায় নেই।');
+if(f.size&&len&&len!==f.size)return setR(el,false,'সাইজ মিলছে না: সার্ভারে '+mb(len)+', থাকার কথা '+mb(f.size)+'। ফাইল আবার আপলোড করুন।');
+return fetch(f.u+'?t='+Date.now(),{headers:{Range:'bytes=0-3'},cache:'no-store'}).then(function(r2){var rd=r2.body.getReader();return rd.read().then(function(x){rd.cancel();return x.value||new Uint8Array(0)})}).then(function(b){
+if(!(b[0]===0x50&&b[1]===0x4b))return setR(el,false,'ফাইলটি ভাঙা বা APK নয়। আবার আপলোড করুন।');
+setR(el,true,'ঠিক আছে · '+(len?mb(len):'সাইজ অজানা')+(ct?' · '+ct:''))});
+}).catch(function(){setR(el,false,'পরীক্ষা করা যায়নি। ইন্টারনেট দেখুন।')});
+}
+function run(){list.innerHTML='';FILES.forEach(function(f){test(f,row(f))})}
+go.onclick=run;run();
+</script></body></html>
